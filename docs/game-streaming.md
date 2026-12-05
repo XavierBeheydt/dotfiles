@@ -104,14 +104,88 @@ hook on connect: that is what Sunshine's `global_prep_cmd` does (see
 - Cap the bitrate (20-30 Mb/s is plenty at 1280x800) and the game at
   60 fps to leave GPU headroom for encoding.
 
+## Sunshine + Moonlight test procedure
+
+Why: Sunshine (NVENC, low-latency pipeline) felt clearly smoother than
+Steam Remote Play on the same Wi-Fi 5 GHz network, so the network is not the
+main suspect. Caveat: that comparison was on a Windows host; the Linux
+capture path is different, so step 1 measures it before anything is built.
+Each step isolates one question; stop at the first one that fails.
+
+All Hyprland commands below use the Lua dispatch syntax and are **not yet
+verified** on the installed version.
+
+1. **Install and pair** (Sunshine alone, plain desktop stream):
+
+   ```bash
+   paru -S sunshine-bin        # AUR; check `sunshine --version` is recent
+   sudo usermod -aG input "$USER"   # then log out/in
+   systemctl --user enable --now sunshine
+   # web UI: https://localhost:47990 (create the admin login on first visit)
+   ```
+
+   On the Deck (desktop mode > Discover): install **Moonlight**
+   (`com.moonlight_stream.Moonlight`), add the PC, enter the PIN in the web
+   UI > PIN. Moonlight settings: hardware decoding, HEVC or H.264 (not AV1:
+   the Deck LCD likely has no hardware AV1 decode), bitrate 30-40 Mb/s, V-Sync
+   and frame pacing off. Stream "Desktop". Look at
+   `journalctl --user -u sunshine -f` for the encoder (`nvenc`) and the
+   capture method. **Compare latency with Remote Play first**; the picture
+   will be the squashed 32:9 desktop, that is expected at this step.
+
+2. **Virtual output + `wlr` capture:**
+
+   ```bash
+   hyprctl output create headless stream
+   hyprctl eval 'hl.monitor({ output = "stream", mode = "1280x800@60", position = "10000x0", scale = 1 })'
+   # ~/.config/sunshine/sunshine.conf
+   #   capture = wlr
+   #   encoder = nvenc
+   #   output_name = stream
+   systemctl --user restart sunshine
+   hyprctl dispatch 'hl.dsp.exec_cmd("[monitor stream] kitty")'
+   ```
+
+   Sunshine reads `output_name` once at startup, so the output must exist
+   before it starts. The log should list `stream` among detected displays.
+   Stream "Desktop": the Deck shows the virtual output with a terminal.
+   Watch for the Hyprland freeze when ending the session (known issue with
+   `wlr` capture, see below).
+
+3. **Steam in gamescope on the virtual output** (nested, not headless: a
+   headless gamescope is not a display Sunshine can capture):
+
+   ```bash
+   steam -shutdown
+   hyprctl dispatch 'hl.dsp.exec_cmd("[monitor stream; fullscreen] gamescope -W 1280 -H 800 -w 1280 -h 800 -e -- steam -gamepadui")'
+   ```
+
+   Stream "Desktop" again: Big Picture should fill the Deck's screen. This
+   is the same picture `steam-stream` produces for Remote Play, but
+   carried by Sunshine.
+
+4. **Automate** (only if 1-3 pass): a Sunshine app whose prep command
+   creates the output and starts gamescope from the client's request, then
+   tears everything down:
+
+   ```json
+   {
+     "name": "Steam (gamescope)",
+     "prep-cmd": [{
+       "do": "steam-stream start ${SUNSHINE_CLIENT_WIDTH}x${SUNSHINE_CLIENT_HEIGHT}@${SUNSHINE_CLIENT_FPS}",
+       "undo": "steam-stream stop"
+     }]
+   }
+   ```
+
+   This needs `steam-stream` to learn a nested backend (create the headless
+   output at the requested size, run gamescope on it, point Sunshine's
+   `output_name` at it). Not written yet.
+
 ## Next
 
-Sunshine + Moonlight to compare latency and get per-client resolution:
-a `global_prep_cmd` hook reads `SUNSHINE_CLIENT_WIDTH/HEIGHT/FPS` and calls
-`steam-stream start WxH@FPS` (undo: `steam-stream stop`). Open question:
-what Sunshine captures when gamescope is headless (its PipeWire output is
-not a Sunshine capture backend as far as I know); the alternative is
-gamescope nested fullscreen on a headless Hyprland output with `capture =
-wlr` (known risk: a reported Hyprland freeze at the end of `wlr` capture
-sessions, see the
-[Hyprland forum](https://forum.hypr.land/t/terminating-a-sunshine-session-makes-hyprland-temporarily-unresponsive/169)).
+Known risks for the Sunshine route: Sunshine reads `output_name` once at
+startup; a Hyprland freeze at the end of `wlr` capture sessions was reported
+([forum](https://forum.hypr.land/t/terminating-a-sunshine-session-makes-hyprland-temporarily-unresponsive/169)),
+and the KMS workaround does not capture virtual outputs; `wlr` capture with
+NVENC on NVIDIA is unconfirmed; Sunshine captures one output at a time.
