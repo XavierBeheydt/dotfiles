@@ -117,12 +117,13 @@ Not yet verified on this workstation: minimum NVIDIA driver for Vulkan
 Video, how the stream resolution maps to the compositor size, exact unit
 behaviour. Each step isolates one question.
 
-1. **Install** (Arch AUR), then input access and re-login:
+1. **Install** (Arch AUR, built from source), then input access and re-login
+   (commands use `doas`):
 
    ```bash
-   paru -S moonshine-bin
-   sudo usermod -aG input "$USER"
-   getent group moonshine && sudo usermod -aG moonshine "$USER"   # blocks sleep during a stream
+   paru -S moonshine
+   doas usermod -aG input "$USER"
+   getent group moonshine && doas usermod -aG moonshine "$USER"   # blocks sleep during a stream
    ```
 
 2. **Check the GPU** (first thing to read if anything fails):
@@ -134,8 +135,8 @@ behaviour. Each step isolates one question.
 3. **Start the service** (needs lingering to run apps when logged out):
 
    ```bash
-   sudo loginctl enable-linger "$USER"
-   sudo systemctl enable --now moonshine@"$USER"
+   doas loginctl enable-linger "$USER"
+   doas systemctl enable --now moonshine@"$USER"
    journalctl -u moonshine@"$USER" -f                 # host
    journalctl --user -u moonshine-session.service -f  # per-stream session
    ```
