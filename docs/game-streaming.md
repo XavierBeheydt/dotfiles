@@ -1,90 +1,67 @@
 # Game streaming (workstation -> Steam Deck / TV / iPad)
 
-Goal: play the workstation's games, or use a spare "extra screen", from a
-Steam Deck, a TV or an iPad, at the client's own resolution and aspect
-ratio -- even though the real monitors are a 32:9 ultrawide and a portrait
-4K. Works with the real monitors off.
+Goal: play the workstation's games from a Steam Deck, a TV or an iPad at the
+client's own resolution and aspect ratio, even though the real monitors are
+a 32:9 ultrawide and a portrait 4K, and even with the monitors off.
 
-Status: **first iteration, not yet tested on hardware.** Steam Remote Play
-(native Steam, PipeWire capture) on a Hyprland headless output. A more
-dynamic setup (Sunshine + Moonlight, per-client resolution) is the planned
-follow-up, see [Next](#next).
+## Current approach: Steam in a headless gamescope (`steam-stream`)
 
-## How it works
+Steam Remote Play on Wayland captures through PipeWire and asks which
+screen to share. With the 32:9 + portrait desktop, that gave a squashed
+image and games straddling both monitors (tried with a headless Hyprland
+output and `steam -pipewire`; dropped).
 
-- `hypr-stream up [mode]` creates a headless Hyprland output named `stream`
-  (`hyprctl output create headless stream`) and sets its resolution. It
-  lives far off to the right (`10000x0`) so the cursor never reaches it.
-- `hypr/streaming.lua` holds the static part: default mode and a named
-  workspace `stream` pinned to that output.
-- Steam Remote Play captures through the xdg-desktop-portal ScreenCast
-  portal (PipeWire) and asks which screen to share on every launch, with no
-  way to remember the choice. `xdph-picker` (set as
-  `screencopy:custom_picker_binary` in `hypr/xdph.conf`) answers that
-  prompt with the `stream` output while it exists, and delegates to the
-  stock `hyprland-share-picker` otherwise.
-- `hypr-stream down` removes the output and restores the normal picker.
-
-## Usage
+What works: run Steam itself inside a headless gamescope of the client's
+size. Remote Play then streams one fullscreen Big Picture session at exactly
+that resolution, launcher animations and games included.
 
 ```bash
-hypr-stream up deck       # 1280x800@60; also: tv, tv4k, ipad, or WxH[@HZ]
-hypr-stream mode 1920x1080@60
-hypr-stream status
-hypr-stream down
+steam-stream start            # deck (1280x800), the default
+steam-stream start tv         # 1920x1080;  also tv4k, ipad, tv@120, WxH[@HZ]
+steam-stream start deck -- --mangoapp   # extra gamescope args after "--"
+steam-stream status
+steam-stream stop
 ```
 
-Then, on the workstation:
+- `start` shuts desktop Steam down (there is only one Steam instance), then
+  runs `gamescope --backend headless -W w -H h -w w -h h -e -- steam -gamepadui`
+  as a transient user unit named `steam-stream`.
+- Desktop Steam is relaunched automatically when the session ends: `stop`,
+  or quitting Steam from the client.
+- Then connect from the Deck as usual (Steam on the Deck lists the PC under
+  Remote Play).
 
-1. Start Steam with PipeWire capture: `steam -pipewire` (the
-   `-pipewire-dma-buf` variant is faster but breaks more often).
-2. Steam > Settings > Remote Play: enable it.
-3. Move the game / Big Picture to workspace `stream` (e.g. the move binds,
-   or `hyprctl dispatch 'hl.dsp.window.move({ workspace = "name:stream" })'`).
+Requires `gamescope` (in `pkg.list`).
 
-On the Steam Deck, the PC shows up in the library's device list; pick it and
-start the game.
+## Known limitations
 
-Caveat: while `hypr-stream up` is active, **every** screencast (OBS,
-browser, Discord...) is answered with the `stream` output. Use
-`hypr-stream up --no-pick` to keep the normal picker.
+- Resolution is chosen at `start`, not negotiated per client.
+- Desktop Steam is unavailable while a session runs.
+- Input latency noticeably higher than Sunshine/Moonlight on Windows.
+  Remote Play on Wayland copies frames via PipeWire; NVIDIA + gamescope
+  headless is a fragile combination
+  ([gamescope#1984](https://github.com/ValveSoftware/gamescope/issues/1984)).
 
-## Testing against the live config
+### Latency tips for Remote Play (general advice, not benchmarked here)
 
-Repo files are copies, not symlinks, and the live `~/.config/hypr` is newer
-than the repo, so do **not** overwrite it with the repo's `hyprland.lua`.
-Copy only the new files, then wire them in by hand:
-
-```bash
-repo=<path to your dotfiles checkout>   # branch claude/project-thread-2mfhn9
-install -Dm755 "$repo"/home/.local/bin/{hypr-stream,xdph-picker} -t ~/.local/bin
-install -Dm644 "$repo"/home/.config/hypr/streaming.lua -t ~/.config/hypr
-install -Dm644 "$repo"/home/.config/hypr/xdph.conf -t ~/.config/hypr   # skip if you already have one
-echo 'require("hypr.streaming")' >> ~/.config/hypr/hyprland.lua        # or add it next to require("hypr.monitors")
-systemctl --user restart xdg-desktop-portal-hyprland
-hyprctl reload
-```
-
-## Untested assumptions (verify first)
-
-- `hyprctl eval 'hl.monitor({...})'` applies a monitor rule at runtime on
-  the installed Hyprland (Lua config). If not, fall back to the Lua config
-  reload or `hyprctl keyword monitor`.
-- xdph resolves `custom_picker_binary = xdph-picker` through the service's
-  `PATH` (no absolute path on purpose, the home directory differs per
-  machine), and the
-  `[SELECTION]r/screen:<name>` reply (layout taken from xdph's
-  `ScreencopyShared.cpp`) is enough for Steam to start capturing.
-- NVIDIA (RTX 4090): PipeWire capture of a headless output; try
-  `-pipewire` first, then `-pipewire-dma-buf`.
-- Behaviour with the physical monitors in DPMS off / suspended (see
-  `hypridle.conf`: sleep after 10 min would also kill the stream).
+- Host: Steam > Settings > Remote Play > Advanced Host Options: enable
+  hardware encoding (NVENC).
+- Client (Deck): Advanced Client Options: try hardware decoding (some Linux
+  clients crashed with it, so test it), and show the performance
+  information overlay to see encode / network / decode time.
+- Network: PC on Ethernet, Deck on 5/6 GHz Wi-Fi close to the router (or
+  wired through a USB adapter).
+- Cap the bitrate (20-30 Mb/s is plenty at 1280x800) and the game at
+  60 fps to leave GPU headroom for encoding.
 
 ## Next
 
-Dynamic per-client setup: Sunshine with `capture = wlr` on the same
-headless output, `SUNSHINE_CLIENT_WIDTH/HEIGHT/FPS` in a `global_prep_cmd`
-hook calling `hypr-stream up|mode|down`, Moonlight on the Deck and iPad.
-Known risks: Sunshine reads `output_name` once at startup, and a Hyprland
-freeze at the end of a `wlr` capture session was reported
-([forum](https://forum.hypr.land/t/terminating-a-sunshine-session-makes-hyprland-temporarily-unresponsive/169)).
+Sunshine + Moonlight to compare latency and get per-client resolution:
+a `global_prep_cmd` hook reads `SUNSHINE_CLIENT_WIDTH/HEIGHT/FPS` and calls
+`steam-stream start WxH@FPS` (undo: `steam-stream stop`). Open question:
+what Sunshine captures when gamescope is headless (its PipeWire output is
+not a Sunshine capture backend as far as I know); the alternative is
+gamescope nested fullscreen on a headless Hyprland output with `capture =
+wlr` (known risk: a reported Hyprland freeze at the end of `wlr` capture
+sessions, see the
+[Hyprland forum](https://forum.hypr.land/t/terminating-a-sunshine-session-makes-hyprland-temporarily-unresponsive/169)).
