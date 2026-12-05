@@ -104,88 +104,82 @@ hook on connect: that is what Sunshine's `global_prep_cmd` does (see
 - Cap the bitrate (20-30 Mb/s is plenty at 1280x800) and the game at
   60 fps to leave GPU headroom for encoding.
 
-## Sunshine + Moonlight test procedure
+## Lighter host: Moonshine + Moonlight (test procedure)
 
-Why: Sunshine (NVENC, low-latency pipeline) felt clearly smoother than
-Steam Remote Play on the same Wi-Fi 5 GHz network, so the network is not the
-main suspect. Caveat: that comparison was on a Windows host; the Linux
-capture path is different, so step 1 measures it before anything is built.
-Each step isolates one question; stop at the first one that fails.
+Remote Play showed inconsistent input latency, and Sunshine (which felt
+smoother on a Windows host) is heavier than wanted. [Moonshine](https://github.com/hgaiser/moonshine)
+is a Rust, Moonlight-compatible Linux host: every stream runs in its own
+compositor (no monitor needed, the desktop is untouched), with gamescope for
+Steam integration, Vulkan Video encoding (NVIDIA RTX supported), gamepads
+through uinput, Opus audio. One client at a time.
 
-All Hyprland commands below use the Lua dispatch syntax and are **not yet
-verified** on the installed version.
+Not yet verified on this workstation: minimum NVIDIA driver for Vulkan
+Video, how the stream resolution maps to the compositor size, exact unit
+behaviour. Each step isolates one question.
 
-1. **Install and pair** (Sunshine alone, plain desktop stream):
-
-   ```bash
-   paru -S sunshine-bin        # AUR; check `sunshine --version` is recent
-   sudo usermod -aG input "$USER"   # then log out/in
-   systemctl --user enable --now sunshine
-   # web UI: https://localhost:47990 (create the admin login on first visit)
-   ```
-
-   On the Deck (desktop mode > Discover): install **Moonlight**
-   (`com.moonlight_stream.Moonlight`), add the PC, enter the PIN in the web
-   UI > PIN. Moonlight settings: hardware decoding, HEVC or H.264 (not AV1:
-   the Deck LCD likely has no hardware AV1 decode), bitrate 30-40 Mb/s, V-Sync
-   and frame pacing off. Stream "Desktop". Look at
-   `journalctl --user -u sunshine -f` for the encoder (`nvenc`) and the
-   capture method. **Compare latency with Remote Play first**; the picture
-   will be the squashed 32:9 desktop, that is expected at this step.
-
-2. **Virtual output + `wlr` capture:**
+1. **Install** (Arch AUR), then input access and re-login:
 
    ```bash
-   hyprctl output create headless stream
-   hyprctl eval 'hl.monitor({ output = "stream", mode = "1280x800@60", position = "10000x0", scale = 1 })'
-   # ~/.config/sunshine/sunshine.conf
-   #   capture = wlr
-   #   encoder = nvenc
-   #   output_name = stream
-   systemctl --user restart sunshine
-   hyprctl dispatch 'hl.dsp.exec_cmd("[monitor stream] kitty")'
+   paru -S moonshine-bin
+   sudo usermod -aG input "$USER"
+   getent group moonshine && sudo usermod -aG moonshine "$USER"   # blocks sleep during a stream
    ```
 
-   Sunshine reads `output_name` once at startup, so the output must exist
-   before it starts. The log should list `stream` among detected displays.
-   Stream "Desktop": the Deck shows the virtual output with a terminal.
-   Watch for the Hyprland freeze when ending the session (known issue with
-   `wlr` capture, see below).
+2. **Check the GPU** (first thing to read if anything fails):
 
-3. **Steam in gamescope on the virtual output** (nested, not headless: a
-   headless gamescope is not a display Sunshine can capture):
+   ```bash
+   moonshine healthcheck
+   ```
+
+3. **Start the service** (needs lingering to run apps when logged out):
+
+   ```bash
+   sudo loginctl enable-linger "$USER"
+   sudo systemctl enable --now moonshine@"$USER"
+   journalctl -u moonshine@"$USER" -f                 # host
+   journalctl --user -u moonshine-session.service -f  # per-stream session
+   ```
+
+   Config: `~/.config/moonshine/config.toml` (created on first start).
+   Control panel: `http://localhost:47990` (this machine only by default).
+
+4. **Close desktop Steam** (only one Steam instance per user, otherwise
+   Moonshine's `steam://` launch lands on the desktop):
 
    ```bash
    steam -shutdown
-   hyprctl dispatch 'hl.dsp.exec_cmd("[monitor stream; fullscreen] gamescope -W 1280 -H 800 -w 1280 -h 800 -e -- steam -gamepadui")'
    ```
 
-   Stream "Desktop" again: Big Picture should fill the Deck's screen. This
-   is the same picture `steam-stream` produces for Remote Play, but
-   carried by Sunshine.
+   Scanners auto-detect installed apps; if no Steam entry shows up, add one:
 
-4. **Automate** (only if 1-3 pass): a Sunshine app whose prep command
-   creates the output and starts gamescope from the client's request, then
-   tears everything down:
-
-   ```json
-   {
-     "name": "Steam (gamescope)",
-     "prep-cmd": [{
-       "do": "steam-stream start ${SUNSHINE_CLIENT_WIDTH}x${SUNSHINE_CLIENT_HEIGHT}@${SUNSHINE_CLIENT_FPS}",
-       "undo": "steam-stream stop"
-     }]
-   }
+   ```toml
+   [[application]]
+   title = "Steam"
+   command = ["/usr/bin/steam", "steam://open/bigpicture"]
+   steam_integration = true
    ```
 
-   This needs `steam-stream` to learn a nested backend (create the headless
-   output at the requested size, run gamescope on it, point Sunshine's
-   `output_name` at it). Not written yet.
+5. **Pair and stream** from the Deck (desktop mode > Discover > Moonlight,
+   version 6 or later): add the PC by IP, enter the PIN on the control
+   panel's Clients page, then launch "Steam". Moonlight settings: 1280x800,
+   60 fps, HEVC or H.264 (not AV1, likely no hardware decode on the Deck LCD),
+   hardware decoding, bitrate 30 Mb/s, V-Sync off, "show performance stats".
 
-## Next
+6. **Report**: `moonshine healthcheck` output, resolution/aspect of Big
+   Picture on the Deck, latency feel vs Remote Play (Moonlight stats show
+   network and decode times), and the journal if the session did not start.
 
-Known risks for the Sunshine route: Sunshine reads `output_name` once at
-startup; a Hyprland freeze at the end of `wlr` capture sessions was reported
-([forum](https://forum.hypr.land/t/terminating-a-sunshine-session-makes-hyprland-temporarily-unresponsive/169)),
-and the KMS workaround does not capture virtual outputs; `wlr` capture with
-NVENC on NVIDIA is unconfirmed; Sunshine captures one output at a time.
+Follow-ups once it works: a `pre_command` to shut down desktop Steam and to
+apply the scheduler/power tuning (see `steam-stream`), and per-client
+resolution (Moonshine exposes `MOONSHINE_CLIENT_WIDTH/HEIGHT/FRAMERATE` to
+launched apps, which fits a gamescope wrapper).
+
+## Notes on other routes
+
+- Sunshine + Moonlight: same client side; the Linux host captures through
+  `wlr`/KMS, reads `output_name` once at startup, and a Hyprland freeze at
+  the end of `wlr` capture sessions was reported
+  ([forum](https://forum.hypr.land/t/terminating-a-sunshine-session-makes-hyprland-temporarily-unresponsive/169)).
+- DIY GStreamer (gamescope PipeWire to NVENC to RTP): video is easy, the
+  gamepad return path, audio sync and Wi-Fi loss recovery are the weeks of
+  work Moonlight already solved.
