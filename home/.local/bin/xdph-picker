@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com>
+#
+# Custom screencast picker for xdg-desktop-portal-hyprland
+# (screencopy:custom_picker_binary in ~/.config/hypr/xdph.conf).
+#
+# While `hypr-stream up` is active, answer the portal with the headless
+# output without showing a dialog -- Steam Remote Play (PipeWire capture)
+# asks on every launch and cannot remember the choice. Otherwise hand over
+# to the stock picker, untouched.
+#
+# Output layout must match hyprland-share-picker: "[SELECTION]<flags>/screen:<name>"
+# (flag "r" = allow restore token).
+
+set -u
+
+PICK_FILE="${XDG_RUNTIME_DIR:-/tmp}/hypr-stream/capture-output"
+
+if [ -s "$PICK_FILE" ]; then
+    printf '[SELECTION]r/screen:%s\n' "$(head -n1 "$PICK_FILE")"
+    exit 0
+fi
+
+exec hyprland-share-picker "$@"

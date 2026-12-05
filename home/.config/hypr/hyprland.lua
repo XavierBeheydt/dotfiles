@@ -27,6 +27,7 @@ require("bootstrap")
 ---- MONITORS ----
 ------------------
 require("hypr.monitors")
+require("hypr.streaming")
 
 -------------------
 ---- AUTOSTART ----

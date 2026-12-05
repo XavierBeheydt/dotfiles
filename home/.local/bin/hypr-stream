@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com>
+#
+# hypr-stream -- on-demand virtual (headless) Hyprland output for game
+# streaming / remote "extra screen" (Steam Remote Play, later Sunshine).
+#
+# The output is named "stream" and is described by hypr/streaming.lua
+# (default mode, off-grid position, workspace "stream" pinned to it).
+# Doc: docs/game-streaming.md
+
+set -euo pipefail
+
+NAME="stream"
+DEFAULT_MODE="1280x800@60"   # Steam Deck LCD native
+PICK_DIR="${XDG_RUNTIME_DIR:-/tmp}/hypr-stream"
+PICK_FILE="$PICK_DIR/capture-output"
+
+usage() {
+    cat <<USAGE
+Usage: hypr-stream <command> [args]
+
+  up [WxH[@HZ]] [--no-pick]  create the "$NAME" output (default $DEFAULT_MODE)
+                             and make the screencast picker auto-select it
+  mode WxH[@HZ]              change the resolution of the running output
+  down                       remove the output and restore the normal picker
+  status                     show whether the output exists, and its mode
+
+Presets: deck (1280x800@60), tv (1920x1080@60), tv4k (3840x2160@60),
+         ipad (2388x1668@60)
+USAGE
+}
+
+exists() {
+    hyprctl monitors | grep -q "^Monitor $NAME "
+}
+
+resolve_mode() {
+    case "$1" in
+        deck) echo "1280x800@60" ;;
+        tv) echo "1920x1080@60" ;;
+        tv4k) echo "3840x2160@60" ;;
+        ipad) echo "2388x1668@60" ;;
+        *) echo "$1" ;;
+    esac
+}
+
+apply_mode() {
+    local mode
+    mode="$(resolve_mode "$1")"
+    if ! [[ "$mode" =~ ^[0-9]+x[0-9]+(@[0-9.]+)?$ ]]; then
+        echo "hypr-stream: invalid mode '$1' (expected WxH or WxH@HZ)" >&2
+        exit 2
+    fi
+    # Runtime override of the monitor rule from streaming.lua.
+    hyprctl eval "hl.monitor({ output = \"$NAME\", mode = \"$mode\", position = \"10000x0\", scale = 1 })" >/dev/null
+    echo "$NAME: $mode"
+}
+
+cmd_up() {
+    local mode="$DEFAULT_MODE" pick=1 arg
+    for arg in "$@"; do
+        case "$arg" in
+            --no-pick) pick=0 ;;
+            *) mode="$arg" ;;
+        esac
+    done
+    if ! exists; then
+        hyprctl output create headless "$NAME" >/dev/null
+        # Let Hyprland register the output before the mode is applied.
+        for _ in 1 2 3 4 5 6 7 8 9 10; do
+            exists && break
+            sleep 0.1
+        done
+    fi
+    apply_mode "$mode"
+    if [ "$pick" -eq 1 ]; then
+        mkdir -p "$PICK_DIR"
+        printf '%s\n' "$NAME" > "$PICK_FILE"
+        echo "screencast picker: auto-selecting '$NAME' (until 'hypr-stream down')"
+    fi
+}
+
+cmd_down() {
+    rm -f "$PICK_FILE"
+    if exists; then
+        hyprctl output remove "$NAME" >/dev/null
+        echo "$NAME: removed"
+    else
+        echo "$NAME: not present"
+    fi
+}
+
+cmd_status() {
+    if exists; then
+        hyprctl monitors | awk -v n="$NAME" '$1=="Monitor" && $2==n {p=1} p && NR>1 && /^$/ {exit} p'
+    else
+        echo "$NAME: not present"
+    fi
+    if [ -s "$PICK_FILE" ]; then
+        echo "picker: auto-selecting '$(cat "$PICK_FILE")'"
+    else
+        echo "picker: normal"
+    fi
+}
+
+case "${1:-}" in
+    up) shift; cmd_up "$@" ;;
+    mode) [ $# -eq 2 ] || { usage >&2; exit 2; }; exists || { echo "hypr-stream: run 'up' first" >&2; exit 1; }; apply_mode "$2" ;;
+    down) cmd_down ;;
+    status) cmd_status ;;
+    -h|--help|help) usage ;;
+    *) usage >&2; exit 2 ;;
+esac
