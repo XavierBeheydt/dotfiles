@@ -14,6 +14,17 @@ set -euo pipefail
 UNIT="steam-stream"
 DEFAULT_MODE="1280x800"   # Steam Deck LCD native
 
+# Performance tuning applied for the length of a session (opt out by
+# setting the variable to an empty string / 0):
+#   STEAM_STREAM_SCX_SCHED  sched_ext scheduler switched to "gaming" mode
+#                           via scxctl (scx-tools); restored on stop
+#   STEAM_STREAM_PERF       power-profiles-daemon "performance" profile,
+#                           held by `powerprofilesctl launch` (auto-reverts)
+SCX_SCHED="${STEAM_STREAM_SCX_SCHED-scx_lavd}"
+PERF="${STEAM_STREAM_PERF-1}"
+STATE_DIR="${XDG_RUNTIME_DIR:-/tmp}/steam-stream"
+SCX_FLAG="$STATE_DIR/scx-changed"
+
 usage() {
     cat <<USAGE
 Usage: steam-stream <command> [args]
@@ -27,7 +38,11 @@ Usage: steam-stream <command> [args]
               Default: $DEFAULT_MODE
   stop      end the session now and relaunch desktop Steam
   status    show whether a session is running
-  restore   (internal) relaunch desktop Steam if not running
+  restore   (internal) undo tuning, relaunch desktop Steam if not running
+
+While a session runs: scheduler -> \$STEAM_STREAM_SCX_SCHED (default scx_lavd)
+in gaming mode, power profile -> performance. Disable with
+STEAM_STREAM_SCX_SCHED= and/or STEAM_STREAM_PERF=0.
 USAGE
 }
 
@@ -58,6 +73,40 @@ stop_desktop_steam() {
     done
     echo "steam-stream: desktop Steam did not shut down within 20 s" >&2
     return 1
+}
+
+scx_up() {
+    [ -n "$SCX_SCHED" ] || return 0
+    if ! command -v scxctl >/dev/null 2>&1; then
+        echo "steam-stream: scxctl not found, keeping the current scheduler" >&2
+        return 0
+    fi
+    # `switch` when a scheduler is already running, else `start`.
+    if scxctl switch -s "$SCX_SCHED" -m gaming >/dev/null 2>&1 \
+        || scxctl start -s "$SCX_SCHED" -m gaming >/dev/null 2>&1; then
+        mkdir -p "$STATE_DIR"
+        : > "$SCX_FLAG"
+        echo "steam-stream: scheduler $SCX_SCHED (gaming)"
+    else
+        echo "steam-stream: could not switch scheduler to $SCX_SCHED, continuing" >&2
+    fi
+}
+
+scx_down() {
+    [ -e "$SCX_FLAG" ] || return 0
+    rm -f "$SCX_FLAG"
+    # Back to the default scheduler from scx_loader's configuration.
+    scxctl restore >/dev/null 2>&1 || echo "steam-stream: scxctl restore failed" >&2
+}
+
+# Prints the command prefix that holds the performance power profile for
+# the lifetime of the wrapped process (empty when unavailable).
+perf_prefix() {
+    [ "$PERF" = "0" ] && return 0
+    command -v powerprofilesctl >/dev/null 2>&1 || return 0
+    # amd-pstate exposes "performance"; some drivers only have balanced/power-saver.
+    powerprofilesctl list 2>/dev/null | grep -q "performance:" || return 0
+    echo powerprofilesctl launch -p performance --reason steam-stream --
 }
 
 launch_desktop_steam() {
@@ -96,11 +145,20 @@ cmd_start() {
     [ -n "$hz" ] && args+=(-r "$hz")
     args+=("${extra[@]}" -- steam -gamepadui)
 
+    scx_up
+
     # Transient user unit: survives this shell, one place to stop it, and
-    # ExecStopPost brings desktop Steam back however the session ends.
-    systemd-run --user --quiet --collect --unit="$UNIT" \
+    # ExecStopPost undoes the tuning and brings desktop Steam back however
+    # the session ends.
+    local prefix=()
+    read -ra prefix <<< "$(perf_prefix)"
+    if ! systemd-run --user --quiet --collect --unit="$UNIT" \
         --property="ExecStopPost=$(readlink -f "$0") restore" \
-        -- gamescope "${args[@]}"
+        -- "${prefix[@]}" gamescope "${args[@]}"; then
+        scx_down
+        exit 1
+    fi
+    [ "${#prefix[@]}" -gt 0 ] && echo "steam-stream: power profile performance"
     echo "steam-stream: running at ${w}x${h}${hz:+@$hz} (stop with 'steam-stream stop')"
 }
 
@@ -124,6 +182,7 @@ cmd_status() {
 }
 
 cmd_restore() {
+    scx_down
     # Give the gamescope Steam a moment to fully exit before relaunching.
     local _
     for _ in $(seq 1 50); do

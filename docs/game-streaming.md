@@ -33,6 +33,29 @@ steam-stream stop
 
 Requires `gamescope` (in `pkg.list`).
 
+### Performance tuning during a session
+
+`start` also tunes the workstation, `stop` / session end undoes it:
+
+- **Scheduler:** `scxctl switch -s scx_lavd -m gaming` (falls back to
+  `scxctl start` when no sched_ext scheduler is running). On session end,
+  `scxctl restore` puts back the default scheduler from scx_loader's
+  configuration. Needs `scx-scheds` + `scx-tools` (both in `pkg.list`). Pick
+  another scheduler with `STEAM_STREAM_SCX_SCHED=scx_bpfland`, disable with
+  `STEAM_STREAM_SCX_SCHED=`.
+- **CPU power profile:** the gamescope process is wrapped in
+  `powerprofilesctl launch -p performance`, so power-profiles-daemon holds
+  the `performance` profile only while it runs and reverts by itself, with
+  no state to save. Skipped when the driver doesn't offer `performance`
+  (`powerprofilesctl list`). Disable with `STEAM_STREAM_PERF=0`.
+- **Not done: NVIDIA performance mode.** PowerMizer goes through
+  `nvidia-settings`, which needs an X display and is unreliable under
+  Wayland; `nvidia-smi -lgc` needs root. Worth testing by hand first.
+
+Neither tool is verified live yet: `scxctl` exit codes when switching with no
+scheduler running, and the `scx_lavd` name on the installed `scx-scheds`
+(`scxctl list`).
+
 ### Where things run
 
 While a session is up, the whole Steam client runs **inside** gamescope:
