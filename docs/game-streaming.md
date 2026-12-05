@@ -33,6 +33,33 @@ steam-stream stop
 
 Requires `gamescope` (in `pkg.list`).
 
+### Where things run
+
+While a session is up, the whole Steam client runs **inside** gamescope:
+Big Picture, and every game it launches (they are child processes of that
+Steam). Nothing appears on the real monitors, and nothing from the normal
+desktop is streamed. Desktop apps (browser, terminal...) keep running on the
+desktop, just not visible to the client. Desktop Steam is a different
+process that is only brought back after the session ends.
+
+### The switch is manual for now
+
+`steam-stream start` has to run *before* the client connects: the Deck can
+only reach whichever Steam is currently running, so it cannot trigger the
+switch itself. Run it from a keybind or a terminal (or over SSH from the
+Deck). Triggering it when a client connects needs a host that can run a
+hook on connect: that is what Sunshine's `global_prep_cmd` does (see
+[Next](#next)).
+
+### Steam host options (Remote Play > Advanced Host Options)
+
+- Enable hardware encoding: yes (NVENC).
+- "Use NVFBC capture on NVIDIA GPU": leave **off** here. NvFBC is an X11
+  capture path with no Wayland support (Sunshine's docs say the same for its
+  `nvfbc` mode), and gamescope headless hands Steam its frames through
+  PipeWire instead. Not benchmarked: if you want to be sure, toggle it
+  once and compare the performance overlay.
+
 ## Known limitations
 
 - Resolution is chosen at `start`, not negotiated per client.
