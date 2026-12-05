@@ -49,12 +49,30 @@ Caveat: while `hypr-stream up` is active, **every** screencast (OBS,
 browser, Discord...) is answered with the `stream` output. Use
 `hypr-stream up --no-pick` to keep the normal picker.
 
+## Testing against the live config
+
+Repo files are copies, not symlinks, and the live `~/.config/hypr` is newer
+than the repo, so do **not** overwrite it with the repo's `hyprland.lua`.
+Copy only the new files, then wire them in by hand:
+
+```bash
+repo=<path to your dotfiles checkout>   # branch claude/project-thread-2mfhn9
+install -Dm755 "$repo"/home/.local/bin/{hypr-stream,xdph-picker} -t ~/.local/bin
+install -Dm644 "$repo"/home/.config/hypr/streaming.lua -t ~/.config/hypr
+install -Dm644 "$repo"/home/.config/hypr/xdph.conf -t ~/.config/hypr   # skip if you already have one
+echo 'require("hypr.streaming")' >> ~/.config/hypr/hyprland.lua        # or add it next to require("hypr.monitors")
+systemctl --user restart xdg-desktop-portal-hyprland
+hyprctl reload
+```
+
 ## Untested assumptions (verify first)
 
 - `hyprctl eval 'hl.monitor({...})'` applies a monitor rule at runtime on
   the installed Hyprland (Lua config). If not, fall back to the Lua config
   reload or `hyprctl keyword monitor`.
-- xdph accepts a picker given as an absolute path, and the
+- xdph resolves `custom_picker_binary = xdph-picker` through the service's
+  `PATH` (no absolute path on purpose, the home directory differs per
+  machine), and the
   `[SELECTION]r/screen:<name>` reply (layout taken from xdph's
   `ScreencopyShared.cpp`) is enough for Steam to start capturing.
 - NVIDIA (RTX 4090): PipeWire capture of a headless output; try
