@@ -13,12 +13,16 @@ Read [chezmoi.md](../../instructions/chezmoi.md) first. Work in a worktree
 ```sh
 chezmoi --source "$W" status --exclude scripts                       # tracked files
 LC_ALL=C diff -rq /usr/share/omarchy/config ~/.config | grep ^Files  # changed defaults
-comm -13 <(sort "$W/install/omarchy-base.packages") <(pacman -Qqe)   # added packages
+comm -13 <(git -C "$W" show 37fb64c:install/omarchy-base.packages | sort) <(pacman -Qqe)  # added packages
 ```
 
 The last two also list what is already tracked: compare with
 `chezmoi --source "$W" managed` and `packages.yaml`. Show the user what is new,
 and ask what to keep when it is not obvious.
+
+Commit `37fb64c` is the stock install. Its package list has `nvim` for `neovim`,
+and not the NVIDIA drivers the installer adds for the graphics card: ignore
+those.
 
 ## 2. Bring them in
 

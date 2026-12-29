@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com>
-# Packages added on top of install/omarchy-base.packages.
+# Packages added after the Omarchy install, installed by chezmoi apply.
 packages:
   common:
     - bitwarden
@@ -32,10 +32,6 @@ packages:
     broska-asus:
       - coolercontrol
       - lib32-nvidia-utils
-      - libva-nvidia-driver
-      - linux-omarchy-nvidia-open
       - liquidctl
-      - nvidia-container-toolkit
       - nvidia-prime
-      - nvidia-utils
       - ollama-cuda
