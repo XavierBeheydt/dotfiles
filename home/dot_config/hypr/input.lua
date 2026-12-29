@@ -3,51 +3,56 @@
 
 -- Keyboard layout and options.
 -- See https://wiki.hypr.land/Configuring/Basics/Variables/#input
--- hl.config({
---   input = {
---     -- Use multiple keyboard layouts and switch between them with Left Alt + Right Alt.
---     kb_layout = "us,dk,eu",
---     kb_options = "omarchy:shift_caps_compose,grp:alts_toggle",
---
---     -- Use a specific keyboard variant if needed (e.g. intl for international keyboards).
---     kb_variant = "intl",
---
---     -- Change speed of keyboard repeat.
---     repeat_rate = 40,
---     repeat_delay = 250,
---
---     -- Start with numlock on by default.
---     numlock_by_default = true,
---
---     -- Increase sensitivity for mouse/trackpad (default: 0).
---     sensitivity = 0.35,
---
---     -- Turn off mouse acceleration (default: adaptive).
---     accel_profile = "flat",
---
---     touchpad = {
---       -- Use natural (inverse) scrolling.
---       natural_scroll = true,
---
---       -- Use two-finger clicks for right-click instead of lower-right corner.
---       clickfinger_behavior = true,
---
---       -- Control the speed of your scrolling.
---       scroll_factor = 0.4,
---
---       -- Enable the touchpad while typing.
---       disable_while_typing = false,
---
---       -- Left-click-and-drag with three fingers. Turn off Omarchy's
---       -- three-finger gestures with omarchy_default_gestures = false first.
---       drag_3fg = 1,
---
---       -- Make taps only click: a tap followed by a touch-and-move no longer
---       -- starts a drag or a text selection.
---       tap_and_drag = false,
---     },
---   },
--- })
+hl.config({
+	input = {
+		-- 1: US | 2: US International (dead keys) | 3: Russian | 4: Ukrainian
+		kb_layout = "us,us,ru,ua",
+		kb_variant = ",intl,,",
+		-- Keep the Compose key, free Right Alt so it works as AltGr
+		kb_options = "omarchy:shift_caps_compose",
+		--     -- Use multiple keyboard layouts and switch between them with Left Alt + Right Alt.
+		--     kb_layout = "us,dk,eu",
+		--     kb_options = "omarchy:shift_caps_compose,grp:alts_toggle",
+		--
+		--     -- Use a specific keyboard variant if needed (e.g. intl for international keyboards).
+		--     kb_variant = "intl",
+		--
+		--     -- Change speed of keyboard repeat.
+		--     repeat_rate = 40,
+		--     repeat_delay = 250,
+		--
+		--     -- Start with numlock on by default.
+		--     numlock_by_default = true,
+		--
+		--     -- Increase sensitivity for mouse/trackpad (default: 0).
+		--     sensitivity = 0.35,
+		--
+		--     -- Turn off mouse acceleration (default: adaptive).
+		--     accel_profile = "flat",
+		--
+		--     touchpad = {
+		--       -- Use natural (inverse) scrolling.
+		--       natural_scroll = true,
+		--
+		--       -- Use two-finger clicks for right-click instead of lower-right corner.
+		--       clickfinger_behavior = true,
+		--
+		--       -- Control the speed of your scrolling.
+		--       scroll_factor = 0.4,
+		--
+		--       -- Enable the touchpad while typing.
+		--       disable_while_typing = false,
+		--
+		--       -- Left-click-and-drag with three fingers. Turn off Omarchy's
+		--       -- three-finger gestures with omarchy_default_gestures = false first.
+		--       drag_3fg = 1,
+		--
+		--       -- Make taps only click: a tap followed by a touch-and-move no longer
+		--       -- starts a drag or a text selection.
+		--       tap_and_drag = false,
+		--     },
+	},
+})
 
 -- Ignore the touchpad's three-finger tap. It is a middle click, which pastes
 -- the last selected text in most apps. Limited to the touchpad, so a mouse's

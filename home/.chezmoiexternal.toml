@@ -1,0 +1,18 @@
+# Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com>
+# Third-party Omarchy plugins and themes: cloned once, then updated by Omarchy
+# or by "chezmoi apply --refresh-externals".
+[".config/omarchy/plugins/io.github.gabepsilva.user-services"]
+type = "git-repo"
+url = "https://github.com/gabepsilva/omarchy-user-services.git"
+
+[".config/omarchy/plugins/io.github.ilyazar.keyboard-layout"]
+type = "git-repo"
+url = "https://github.com/omarchy-QOL/omarchy-keyboard-layout.git"
+
+[".config/omarchy/plugins/tempest-chaoscreator.omaflow"]
+type = "git-repo"
+url = "https://github.com/tempest-chaoscreator/omaflow.git"
+
+[".config/omarchy/themes/sumi"]
+type = "git-repo"
+url = "https://github.com/HANCORE-linux/omarchy-sumi-theme"

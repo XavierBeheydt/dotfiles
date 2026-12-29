@@ -1,0 +1,19 @@
+[Unit]
+Description=Ollama
+
+[Service]
+# Wait for the encrypted disk
+ExecStartPre=/bin/sh -c 'until mountpoint -q %h/AIModels; do sleep 2; done'
+ExecStart=/usr/bin/ollama serve
+Environment=OLLAMA_MODELS=%h/AIModels/ollama
+Environment=OLLAMA_CONTEXT_LENGTH=65536
+Environment=OLLAMA_KEEP_ALIVE=10m
+# Smaller context cache, to fit in 24 GB of VRAM
+Environment=OLLAMA_FLASH_ATTENTION=1
+Environment=OLLAMA_KV_CACHE_TYPE=q8_0
+TimeoutStartSec=120
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

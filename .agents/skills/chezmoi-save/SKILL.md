@@ -13,7 +13,7 @@ Read [chezmoi.md](../../instructions/chezmoi.md) first. Work in a worktree
 ```sh
 chezmoi --source "$W" status --exclude scripts                       # tracked files
 LC_ALL=C diff -rq /usr/share/omarchy/config ~/.config | grep ^Files  # changed defaults
-comm -13 <(sort "$W/install/omarchy-base.packages") <(pacman -Qqe)   # added packages
+comm -13 <(git -C "$W" show 37fb64c:install/omarchy-base.packages | sort) <(pacman -Qqe)  # added packages
 ```
 
 The last two also list what is already tracked: compare with

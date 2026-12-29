@@ -1,0 +1,183 @@
+#!/bin/bash
+# Install or update ComfyUI as an on-demand user service (NVIDIA GPU).
+#
+#   comfyui-setup install   install everything; safe to run again
+#   comfyui-setup update    move to the latest stable release
+#   comfyui-setup agents    show how to connect the installed AI agents
+#
+# `install` also adds an Omarchy hook, so `omarchy update` runs `update`.
+set -euo pipefail
+
+app="$HOME/.local/share/comfyui"      # program and Python packages
+config="$HOME/.config/comfyui"        # settings and workflows
+models="$HOME/AIModels/comfyui"       # models, on the AI drive
+input="$HOME/Pictures/ComfyUI/input"  # source images
+output="$HOME/Pictures/ComfyUI/output" # generated images
+unit="$HOME/.config/systemd/user/comfyui.service"
+hook="$HOME/.config/omarchy/hooks/post-update.d/comfyui"
+torch_index="https://download.pytorch.org/whl/cu130"
+self=$(realpath "$0")
+
+say() { echo "ComfyUI: $*"; }
+die() { say "$*" >&2; exit 1; }
+
+latest_release() {
+  git -C "$app" tag --list 'v*' --sort=-version:refname |
+    grep -E '^v[0-9]+(\.[0-9]+)+$' | head -n1 || true
+}
+
+is_running() { systemctl --user is-active --quiet comfyui; }
+
+write_service() {
+  mkdir -p "$(dirname "$unit")"
+  cat > "$unit" <<'EOF'
+[Unit]
+Description=ComfyUI server
+
+[Service]
+WorkingDirectory=%h/.local/share/comfyui
+# Unload Ollama models first: both share the same GPU memory
+ExecStartPre=-/bin/sh -c "ollama ps | awk 'NR>1 {print $$1}' | xargs -r -n1 ollama stop"
+ExecStart=%h/.local/share/comfyui/.venv/bin/python main.py \
+    --enable-manager \
+    --models-directory %h/AIModels/comfyui \
+    --user-directory %h/.config/comfyui \
+    --input-directory %h/Pictures/ComfyUI/input \
+    --output-directory %h/Pictures/ComfyUI/output
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+EOF
+  systemctl --user daemon-reload
+}
+
+write_hook() {
+  mkdir -p "$(dirname "$hook")"
+  printf '#!/bin/bash\n# Written by comfyui-setup\nexec bash %q update\n' "$self" > "$hook"
+  chmod +x "$hook"
+}
+
+# comfy: command line, downloads models into the right folder
+# comfy-mcp: lets AI agents drive this ComfyUI
+install_tools() {
+  uv tool install --quiet --upgrade comfy-mcp --with-executables-from comfy-cli
+  "$HOME/.local/bin/comfy" --skip-prompt tracking disable >/dev/null
+  "$HOME/.local/bin/comfy" --skip-prompt set-default "$app" >/dev/null
+}
+
+# Print one agent's state, and its command when Comfy MCP is not set up yet
+suggest_mcp() {
+  local name=$1 config_file=$2 command=$3
+  if grep -qsE '^\s*"?comfy-mcp"?:' "$config_file"; then
+    echo "  $name: already connected"
+  else
+    printf '  %s:\n    %s\n' "$name" "$command"
+  fi
+}
+
+show_agents() {
+  local bin="$HOME/.local/bin" scope="" found=0
+  echo
+  say "AI agents found. Run the commands you want:"
+  if command -v claude >/dev/null; then
+    found=1
+    suggest_mcp "Claude Code" "$HOME/.claude.json" \
+      "claude mcp add --scope user comfy-mcp -e COMFY_BIN=$bin/comfy -- $bin/comfy-mcp"
+  fi
+  if command -v hermes >/dev/null; then
+    found=1
+    suggest_mcp "Hermes" "$HOME/.hermes/config.yaml" \
+      "hermes mcp add comfy-mcp --env COMFY_BIN=$bin/comfy --command $bin/comfy-mcp"
+  fi
+  if command -v opencode >/dev/null; then
+    found=1
+    # OpenCode 2 writes to the current project unless told otherwise
+    if [[ $(opencode mcp add --help 2>&1) == *--global* ]]; then scope="--global "; fi
+    suggest_mcp "OpenCode" "$HOME/.config/opencode/opencode.json" \
+      "opencode mcp add ${scope}comfy-mcp --env COMFY_BIN=$bin/comfy -- $bin/comfy-mcp"
+  fi
+  (( found )) || echo "  none"
+}
+
+install_app() {
+  local tool release
+  for tool in git uv; do
+    command -v "$tool" >/dev/null || die "missing command: $tool"
+  done
+  [[ -d "$HOME/AIModels" ]] || die "$HOME/AIModels not found. Is the AI drive mounted?"
+  ! is_running || die "it is running. Stop it first: systemctl --user stop comfyui"
+
+  if [[ ! -d "$app/.git" ]]; then
+    say "downloading the program"
+    git clone --quiet https://github.com/Comfy-Org/ComfyUI.git "$app"
+  fi
+  git -C "$app" fetch --quiet --tags origin
+  release=$(latest_release)
+  [[ -n "$release" ]] || die "no release found"
+  git -C "$app" checkout --quiet "$release"
+
+  say "installing the Python packages for $release (several GB the first time)"
+  [[ -x "$app/.venv/bin/pip" ]] || uv venv --quiet --clear --python 3.13 --seed "$app/.venv"
+  "$app/.venv/bin/pip" install --disable-pip-version-check \
+    torch torchvision torchaudio --extra-index-url "$torch_index"
+  "$app/.venv/bin/pip" install --disable-pip-version-check \
+    -r "$app/requirements.txt" -r "$app/manager_requirements.txt"
+
+  # Model subfolders and sample inputs; never overwrite a file
+  mkdir -p "$config" "$models" "$input" "$output"
+  cp -r --update=none "$app/models/." "$models/"
+  cp -r --update=none "$app/input/." "$input/"
+
+  say "installing the comfy and comfy-mcp commands"
+  install_tools
+
+  write_service
+  write_hook
+
+  "$app/.venv/bin/python" -c 'import sys, torch; sys.exit(not torch.cuda.is_available())' ||
+    die "installed, but PyTorch does not see the NVIDIA card"
+  show_agents
+  echo
+  say "$release is ready. Start it: systemctl --user start comfyui"
+}
+
+update_app() {
+  local release previous
+  if [[ ! -x "$app/.venv/bin/pip" ]]; then
+    say "not installed, skipping"
+    return
+  fi
+  if is_running; then
+    say "running, update skipped. Stop it, then run: $self update"
+    return
+  fi
+
+  git -C "$app" fetch --quiet --tags origin
+  release=$(latest_release)
+  [[ -n "$release" ]] || die "no release found"
+  install_tools || say "the comfy and comfy-mcp commands were not updated"
+  previous=$(git -C "$app" rev-parse HEAD)
+  if [[ "$previous" == "$(git -C "$app" rev-parse "$release^{commit}")" ]]; then
+    say "already up to date ($release)"
+    return
+  fi
+
+  # PyTorch and custom nodes are left untouched on purpose
+  say "updating to $release"
+  git -C "$app" checkout --quiet "$release"
+  if ! "$app/.venv/bin/pip" install --quiet --disable-pip-version-check \
+    -r "$app/requirements.txt" -r "$app/manager_requirements.txt"; then
+    git -C "$app" checkout --quiet "$previous"
+    die "update failed, code restored to the previous version"
+  fi
+  say "$release is ready"
+}
+
+case "${1:-}" in
+  install) install_app ;;
+  update) update_app ;;
+  agents) show_agents ;;
+  *) echo "Usage: comfyui-setup install|update|agents" >&2; exit 2 ;;
+esac

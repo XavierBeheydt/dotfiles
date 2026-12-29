@@ -1,3 +1,4 @@
+onboarding = false
 # Mirrors the Omarchy tmux config in config/tmux/tmux.conf
 # tmux session -> herdr workspace, tmux window -> herdr tab, tmux pane -> herdr pane
 
@@ -11,7 +12,7 @@ name = "terminal"
 # no panel_bg the active tab's text falls back to surface_dim, so that is black
 # for dark text on the accent - same colors as status-left's "#[fg=black,bg=blue]"
 panel_bg = "reset"
-surface_dim = "black"
+surface_dim = "darkgray"
 
 [terminal]
 # Matches -c "#{pane_current_path}" on every split, window, and session
@@ -101,3 +102,6 @@ window_title = "{hostname}: {workspace}"
 # pacman installs and updates herdr. Its own check would tell you to run
 # `herdr update`, which can't replace the packaged /usr/bin/herdr.
 version_check = false
+
+[ui.toast]
+delivery = "system"

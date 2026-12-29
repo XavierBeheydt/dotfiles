@@ -15,8 +15,8 @@ Rules for `home/`. Documentation: <https://www.chezmoi.io>.
 
 ## Templates
 
-Name, email and home directory are `{{ .name }}`, `{{ .email }}` and
-`{{ .chezmoi.homeDir }}`. Make a file a template only when it needs one:
+Name, email, phone and home directory are `{{ .name }}`, `{{ .email }}`,
+`{{ .phone }}` and `{{ .chezmoi.homeDir }}`. Make a file a template only when it needs one:
 `chezmoi re-add` skips templates.
 
 ## Secrets

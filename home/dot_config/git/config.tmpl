@@ -1,0 +1,53 @@
+# See https://git-scm.com/docs/git-config
+
+[user]
+	name = {{ .name }}
+	email = {{ .email }}
+
+[init]
+	defaultBranch = master
+
+[alias]
+	co = checkout
+	br = branch
+	ci = commit
+	st = status
+
+[commit]
+	verbose = true           # Include diff in commit message template
+
+[pull]
+	rebase = true            # Rebase (instead of merge) on pull
+
+[push]
+	autoSetupRemote = true   # Automatically set upstream branch on push
+
+[rerere]
+	enabled = true           # Record and reuse conflict resolutions
+	autoupdate = true        # Stage files resolved by rerere automatically
+
+[diff]
+	algorithm = histogram    # Clearer diffs on moved/edited lines
+	colorMoved = plain       # Highlight moved blocks in diffs
+	mnemonicPrefix = true    # More intuitive refs in diff output
+
+[column]
+	ui = auto                # Output in columns when possible
+
+[branch]
+	sort = -committerdate    # Sort branches by most recent commit first
+
+[tag]
+	sort = -version:refname  # Sort version numbers as you would expect
+
+# The empty helper resets any inherited helpers, so only gh is used
+[credential "https://github.com"]
+	helper =
+	helper = !/usr/bin/gh auth git-credential
+
+[credential "https://gist.github.com"]
+	helper =
+	helper = !/usr/bin/gh auth git-credential
+
+[core]
+	pager = hunk pager

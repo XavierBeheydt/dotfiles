@@ -1,0 +1,16 @@
+{{- if lookPath "omarchy" -}}
+#!/bin/bash
+# Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com>
+# Runs again only when the package list changes; asks for sudo only if a
+# package is missing.
+set -euo pipefail
+
+omarchy pkg add \
+{{- range concat .packages.common (get .packages.hosts .chezmoi.hostname | default list) }}
+  {{ . }} \
+{{- end }}
+  ;
+{{- range .packages.gh_extensions }}
+gh extension install {{ . }}
+{{- end }}
+{{- end }}

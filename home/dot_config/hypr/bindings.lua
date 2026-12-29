@@ -26,3 +26,8 @@
 -- Logitech MX Keys examples:
 -- o.bind("SUPER + H", nil, "voxtype record toggle")
 -- o.bind("SUPER + PERIOD", nil, { panel = "omarchy.emojis" })
+
+-- Remove dictation from Right Alt (still available on Left Alt + Space)
+for _, key in ipairs({ "ALT + Alt_R", "ISO_Level3_Shift", "code:108" }) do
+    pcall(hl.unbind, key)
+end
