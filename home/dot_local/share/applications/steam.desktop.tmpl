@@ -1,0 +1,6 @@
+{{- if lookPath "steam" -}}
+# Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com>
+# SteamVR bundles a Qt too old for Omarchy's "wayland;xcb" (omarchy#8701), and
+# the app launcher can start Steam with a stale GDK_SCALE (omarchy#10555).
+{{ include "/usr/share/applications/steam.desktop" | replace "Exec=" "Exec=env QT_QPA_PLATFORM=xcb GDK_SCALE=1 " }}
+{{- end }}
