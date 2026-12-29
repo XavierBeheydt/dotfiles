@@ -1,38 +1,63 @@
 # dotfiles
 
-Personal system configuration for **Arch Linux + Hyprland (Wayland) +
-Quickshell** — somewhere between a plain dotfiles repo and a small Linux
-distribution: `home/` config files, selected `/etc` files, and the
-installed package list.
+Personal configuration for [Omarchy](https://omarchy.org), managed with
+[chezmoi](https://www.chezmoi.io). Only the files that differ from a stock
+Omarchy install are tracked; Omarchy keeps ownership of the rest.
 
-**Status: rebuilding from scratch.** The base architecture and tooling are
-in place; actual dotfiles under `home/.config/` and `etc/` are being
-re-added one at a time (tracked on the [Project
-board](https://github.com/users/XavierBeheydt/projects/16)) instead of in
-one big drop.
-
-## Layout
-
-- `home/` — symlinked into `$HOME` by `bootstrap` (see below);
-  `home/.local/bin/` holds this repo's own tooling scripts
-- `etc/` — copied (never symlinked) into `/etc`, root only, via `bootstrap`
-- `pkg.list` — `pacman -Qqe` (or `paru -Qqe` for AUR packages too) snapshot
-  of installed packages
-- `permissions.conf` — owner/group/mode restored on deploy, see
-  `dotfiles add <path>`
-- `docs/` — reference material for working on this repo
-
-## Setup
+## New machine
 
 ```sh
-./home/.local/bin/bootstrap            # links home/ into $HOME
-sudo ./home/.local/bin/bootstrap       # also deploys etc/ into /etc
+omarchy pkg add chezmoi
+chezmoi init --source ~/Projects/dotfiles XavierBeheydt/dotfiles  # asks for name and email
+chezmoi diff     # review
+chezmoi apply    # also installs missing packages (sudo)
 ```
 
-## Roadmap & docs
+## Daily use
 
-- Planned work: [Project board](https://github.com/users/XavierBeheydt/projects/16)
-  ([Issues](https://github.com/XavierBeheydt/dotfiles/issues) list underneath it)
-- Working conventions (branching, commits, code style): see
-  [CLAUDE.md](CLAUDE.md) / [AGENTS.md](AGENTS.md)
-- Architecture notes: [docs/](docs/)
+| Goal | Command |
+| --- | --- |
+| Save a file changed in place | `chezmoi re-add ~/.config/kitty/kitty.conf` |
+| Track a new file | `chezmoi add <file>` |
+| Edit a templated file (`.tmpl`) | `chezmoi edit <file>`, then `chezmoi apply` |
+| See what differs | `chezmoi status`, `chezmoi diff` |
+| Get and apply remote changes | `chezmoi update` |
+
+`re-add` skips templates: edit those in the repo.
+
+## What changed since the install
+
+One commit, `feat(omarchy): record the stock Omarchy 4.6.3 install`, holds
+the untouched files from the installer. Compare any file with it:
+
+```sh
+stock=$(git log --format=%h --grep='record the stock Omarchy' | tail -1)
+git diff "$stock" HEAD -- home/dot_config/hypr
+```
+
+To find new local changes to Omarchy's defaults:
+
+```sh
+LC_ALL=C diff -rq /usr/share/omarchy/config ~/.config | grep ^Files
+```
+
+## Secrets
+
+This repo is public: secrets stay in Bitwarden, and templates only hold a
+reference to them.
+
+```sh
+bw login    # once per machine
+```
+
+```
+{{ (bitwarden "item" "<item-id>").login.password }}
+{{ bitwardenAttachment "id_ed25519" "<item-id>" }}
+```
+
+chezmoi unlocks the vault by itself when a template needs it. No template
+uses a secret yet.
+
+## History
+
+The previous Arch + Hyprland setup is in the `archive/pre-chezmoi` branch.
