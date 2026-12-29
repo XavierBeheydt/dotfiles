@@ -1,0 +1,6 @@
+{{- if lookPath "blender" -}}
+# Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com>
+# A VR session can start SteamVR, which bundles a Qt too old for Omarchy's
+# "wayland;xcb" (omarchy#8701).
+{{ include "/usr/share/applications/blender.desktop" | replace "Exec=" "Exec=env QT_QPA_PLATFORM=xcb " }}
+{{- end }}
