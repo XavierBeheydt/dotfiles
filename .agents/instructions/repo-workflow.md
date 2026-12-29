@@ -12,7 +12,7 @@ Read this before any git, branch, commit, PR or issue operation.
 - Working branches: one per change, created from `origin/main`, named
   `<type>/<short-description>`, where `<type>` is a Conventional Commits type:
   `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`,
-  `style` or `revert` (e.g. `feat/kitty-font`).
+  `style` or `revert` (e.g. `feat/foot-font`).
 
 Never delete a branch, locally or on the remote, without asking the user first.
 
