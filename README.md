@@ -7,11 +7,15 @@ Omarchy install are tracked; Omarchy keeps ownership of the rest.
 ## New machine
 
 ```sh
-omarchy pkg add chezmoi
-chezmoi init XavierBeheydt/dotfiles  # asks for name, email and phone
+omarchy pkg add chezmoi bitwarden-cli
+export BW_SESSION=$(bw login --raw)
+chezmoi init XavierBeheydt/dotfiles  # reads name, email and phone from Bitwarden
 chezmoi diff     # review
 chezmoi apply    # also installs missing packages (sudo)
 ```
+
+Without `bw`, on a server for example, `chezmoi init` asks for the name, email and
+phone instead. After changing them in Bitwarden, run `chezmoi init` again.
 
 The repo lives in `~/.local/share/chezmoi`, the default of chezmoi; `chezmoi cd`
 opens a shell there.
@@ -58,8 +62,8 @@ bw login    # once per machine
 {{ bitwardenAttachment "id_ed25519" "<item-id>" }}
 ```
 
-chezmoi unlocks the vault by itself when a template needs it. No template
-uses a secret yet.
+chezmoi unlocks the vault by itself when it needs it. Only `chezmoi init` reads it
+for now, for the identity.
 
 ## History
 
