@@ -1,7 +1,17 @@
 {{- /* Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com> */ -}}
-{{- $name := promptStringOnce . "name" "Full name" -}}
-{{- $email := promptStringOnce . "email" "Email address" -}}
-{{- $phone := promptStringOnce . "phone" "Phone number" -}}
+{{- $name := "" -}}
+{{- $email := "" -}}
+{{- $phone := "" -}}
+{{- if lookPath "bw" -}}
+{{-   $identity := (bitwarden "item" "22f03766-c029-4614-842d-b138006276c4").identity -}}
+{{-   $name = printf "%s %s" $identity.firstName $identity.lastName -}}
+{{-   $email = $identity.email -}}
+{{-   $phone = $identity.phone -}}
+{{- else -}}
+{{-   $name = promptStringOnce . "name" "Full name" -}}
+{{-   $email = promptStringOnce . "email" "Email address" -}}
+{{-   $phone = promptStringOnce . "phone" "Phone number" -}}
+{{- end -}}
 sourceDir = {{ .chezmoi.workingTree | quote }}
 
 [data]

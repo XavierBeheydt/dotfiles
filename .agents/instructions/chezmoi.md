@@ -16,7 +16,8 @@ Rules for `home/`. Documentation: <https://www.chezmoi.io>.
 ## Templates
 
 Name, email, phone and home directory are `{{ .name }}`, `{{ .email }}`,
-`{{ .phone }}` and `{{ .chezmoi.homeDir }}`. Make a file a template only when it needs one:
+`{{ .phone }}` and `{{ .chezmoi.homeDir }}`. `chezmoi init` reads the first three
+from a Bitwarden identity, or asks for them when `bw` is missing. Make a file a template only when it needs one:
 `chezmoi re-add` skips templates.
 
 ## Secrets
