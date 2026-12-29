@@ -1,0 +1,14 @@
+{{- if lookPath "omarchy" -}}
+#!/bin/bash
+# Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com>
+# Omarchy already opens 53317 without a comment: adding the same rule again
+# only names it.
+set -euo pipefail
+
+device=$(ip -4 route show default | awk '{ print $5; exit }')
+lan=$(ip -4 route show dev "$device" proto kernel | awk '{ print $1; exit }')
+
+sudo ufw allow from "$lan" to any port 9757 comment 'WiVRn'
+sudo ufw allow 53317/tcp comment 'LocalSend'
+sudo ufw allow 53317/udp comment 'LocalSend'
+{{- end }}
