@@ -35,3 +35,5 @@ packages:
       - liquidctl
       - nvidia-prime
       - ollama-cuda
+  gh_extensions:
+    - dlvhdr/gh-dash

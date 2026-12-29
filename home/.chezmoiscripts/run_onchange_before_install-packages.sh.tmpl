@@ -10,4 +10,7 @@ omarchy pkg add \
   {{ . }} \
 {{- end }}
   ;
+{{- range .packages.gh_extensions }}
+gh extension install {{ . }}
+{{- end }}
 {{- end }}
