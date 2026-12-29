@@ -8,7 +8,7 @@ Omarchy install are tracked; Omarchy keeps ownership of the rest.
 
 ```sh
 omarchy pkg add chezmoi
-chezmoi init --source ~/Projects/dotfiles XavierBeheydt/dotfiles  # asks for name and email
+chezmoi init --source ~/Projects/dotfiles XavierBeheydt/dotfiles  # asks for name, email and phone
 chezmoi diff     # review
 chezmoi apply    # also installs missing packages (sudo)
 ```
