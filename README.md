@@ -10,6 +10,7 @@ Omarchy install are tracked; Omarchy keeps ownership of the rest.
 omarchy pkg add chezmoi bitwarden-cli
 export BW_SESSION=$(bw login --raw)
 chezmoi init XavierBeheydt/dotfiles  # reads name, email and phone from Bitwarden
+bw lock; unset BW_SESSION
 chezmoi diff     # review
 chezmoi apply    # also installs missing packages (sudo)
 ```
