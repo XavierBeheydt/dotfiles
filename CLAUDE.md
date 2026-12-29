@@ -1,8 +1,7 @@
 # CLAUDE.md - AGENTS.md
 
-System configuration for Arch Linux + Hyprland (Wayland) + Quickshell —
-between a plain dotfiles repo and a small Linux distribution. `AGENTS.md` is
-a symlink to this file (see [agents.md](https://agents.md/)).
+Personal configuration for Omarchy, managed with chezmoi. `AGENTS.md` is a
+symlink to this file (see [agents.md](https://agents.md/)).
 
 ## Language
 
@@ -12,17 +11,27 @@ rule is about repo content, not conversation.
 
 ## Layout
 
-- `home/` — symlinked into `$HOME` by `home/.local/bin/bootstrap`
-- `etc/` — copied (never symlinked) into `/etc`, root only, via `bootstrap`
-- `pkg.list` — installed packages (`pacman -Qqe`, or `paru -Qqe` for AUR too)
-- `permissions.conf` — owner/group/mode restored on deploy
-  (`dotfiles add <path>`)
-- `docs/` — durable reference docs, not the GitHub wiki, so they stay
-  versioned and grep-able from any worktree
+- `home/` — chezmoi source state (set by `.chezmoiroot`), applied to `$HOME`
+- `home/.chezmoidata/packages.yaml` — packages added on top of the base
+  install, common and per hostname
+- `home/.chezmoiexternal.toml` — third-party Omarchy plugins and themes
+- `home/.chezmoiremove` — stock files removed on purpose
+- `install/omarchy-base.packages` — packages requested by the Omarchy
+  installer, for reference only
 - `.claude/` — agent-local working dir (worktrees, notes, local settings),
   gitignored; `.agents` is a tracked symlink to it, same idea as
   `AGENTS.md` → `CLAUDE.md`
 - `.tmp/` — the user's own untracked scratch notes/temp files, gitignored
+
+## chezmoi rules
+
+- Track only files that differ from stock Omarchy (`/etc/skel`,
+  `/usr/share/omarchy/config`), so its updates keep working
+- Never commit a secret, even encrypted: use Bitwarden template functions
+- No name, email or `/home/<user>` path in `home/`: use `.name`, `.email`
+  and `.chezmoi.homeDir`
+- Run `chezmoi diff` before `chezmoi apply`
+- Test a worktree with `chezmoi --source <worktree> diff`
 
 ## Branching & worktrees
 
@@ -54,7 +63,8 @@ rule is about repo content, not conversation.
   (context, no action needed)
 - Every source/config file starts with a copyright header in that
   language's comment syntax: `Copyright (c) <year> <name> <email>` (from
-  `git config user.name`/`user.email`)
+  `git config user.name`/`user.email`). Exception: files that come from
+  Omarchy or another tool, and formats without comments
 
 ## Roadmap & skills
 

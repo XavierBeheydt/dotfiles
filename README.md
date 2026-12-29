@@ -1,0 +1,63 @@
+# dotfiles
+
+Personal configuration for [Omarchy](https://omarchy.org), managed with
+[chezmoi](https://www.chezmoi.io). Only the files that differ from a stock
+Omarchy install are tracked; Omarchy keeps ownership of the rest.
+
+## New machine
+
+```sh
+omarchy pkg add chezmoi
+chezmoi init --source ~/Projects/dotfiles XavierBeheydt/dotfiles  # asks for name and email
+chezmoi diff     # review
+chezmoi apply    # also installs missing packages (sudo)
+```
+
+## Daily use
+
+| Goal | Command |
+| --- | --- |
+| Save a file changed in place | `chezmoi re-add ~/.config/kitty/kitty.conf` |
+| Track a new file | `chezmoi add <file>` |
+| Edit a templated file (`.tmpl`) | `chezmoi edit <file>`, then `chezmoi apply` |
+| See what differs | `chezmoi status`, `chezmoi diff` |
+| Get and apply remote changes | `chezmoi update` |
+
+`re-add` skips templates: edit those in the repo.
+
+## What changed since the install
+
+One commit, `feat(omarchy): record the stock Omarchy 4.6.3 install`, holds
+the untouched files from the installer. Compare any file with it:
+
+```sh
+stock=$(git log --format=%h --grep='record the stock Omarchy' | tail -1)
+git diff "$stock" HEAD -- home/dot_config/hypr
+```
+
+To find new local changes to Omarchy's defaults:
+
+```sh
+LC_ALL=C diff -rq /usr/share/omarchy/config ~/.config | grep ^Files
+```
+
+## Secrets
+
+This repo is public: secrets stay in Bitwarden, and templates only hold a
+reference to them.
+
+```sh
+bw login    # once per machine
+```
+
+```
+{{ (bitwarden "item" "<item-id>").login.password }}
+{{ bitwardenAttachment "id_ed25519" "<item-id>" }}
+```
+
+chezmoi unlocks the vault by itself when a template needs it. No template
+uses a secret yet.
+
+## History
+
+The previous Arch + Hyprland setup is in the `archive/pre-chezmoi` branch.

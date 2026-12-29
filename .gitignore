@@ -1,6 +1,3 @@
-# Fish Shell
-home/.config/fish/fish_variables
-
 # Claude (agent-local working dir: worktrees, notes, local settings) --
 # except the shared project tooling below, which stays tracked
 .claude/*
