@@ -20,10 +20,6 @@ The last two also list what is already tracked: compare with
 `chezmoi --source "$W" managed` and `packages.yaml`. Show the user what is new,
 and ask what to keep when it is not obvious.
 
-Commit `37fb64c` is the stock install. Its package list has `nvim` for `neovim`,
-and not the NVIDIA drivers the installer adds for the graphics card: ignore
-those.
-
 ## 2. Bring them in
 
 | Change                     | Action                                                |
