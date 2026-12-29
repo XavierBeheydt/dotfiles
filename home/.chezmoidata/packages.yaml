@@ -39,6 +39,3 @@ packages:
     - dlvhdr/gh-dash
   aur:
     - wivrn-dashboard
-  # Add-ons shipped with Blender, by module name
-  blender_addons:
-    - viewport_vr_preview
