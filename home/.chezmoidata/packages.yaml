@@ -22,7 +22,6 @@ packages:
     - lib32-gamemode
     - lib32-mangohud
     - mangohud
-    - neovim
     - opencode
     - steam
     - stress-ng
