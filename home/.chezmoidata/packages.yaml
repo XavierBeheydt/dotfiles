@@ -1,0 +1,42 @@
+# Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com>
+# Packages added on top of install/omarchy-base.packages.
+packages:
+  common:
+    - bitwarden
+    - bitwarden-cli
+    - blender
+    - chezmoi
+    - claude-code
+    - claude-desktop
+    - epic-games-launcher-bin
+    - firefox
+    - fwupd
+    - gamemode
+    - gamescope
+    - gimp
+    - github-cli
+    - herdr-core
+    - hermes-desktop
+    - hunk
+    - inkscape
+    - lib32-gamemode
+    - lib32-mangohud
+    - mangohud
+    - neovim
+    - opencode
+    - steam
+    - stress-ng
+    - systemctl-tui
+    - xfsprogs
+  # Hardware-specific packages, by hostname
+  hosts:
+    broska-asus:
+      - coolercontrol
+      - lib32-nvidia-utils
+      - libva-nvidia-driver
+      - linux-omarchy-nvidia-open
+      - liquidctl
+      - nvidia-container-toolkit
+      - nvidia-prime
+      - nvidia-utils
+      - ollama-cuda
