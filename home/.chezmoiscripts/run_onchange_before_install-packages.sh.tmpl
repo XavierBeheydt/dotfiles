@@ -10,7 +10,15 @@ omarchy pkg add \
   {{ . }} \
 {{- end }}
   ;
+omarchy pkg aur add \
+{{- range .packages.aur }}
+  {{ . }} \
+{{- end }}
+  ;
 {{- range .packages.gh_extensions }}
 gh extension install {{ . }}
+{{- end }}
+{{- range .packages.blender_addons }}
+blender --background --python-exit-code 1 --python-expr "import bpy; bpy.ops.preferences.addon_enable(module='{{ . }}'); bpy.ops.wm.save_userpref()"
 {{- end }}
 {{- end }}
