@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com>
+# Stock Omarchy web apps removed on purpose.
+.local/share/applications/Amap.desktop
+.local/share/applications/Basecamp.desktop
+.local/share/applications/Bilibili.desktop
+.local/share/applications/DeepSeek.desktop
+.local/share/applications/HEY.desktop
+.local/share/applications/Qwen.desktop
+.local/share/applications/Weibo.desktop
