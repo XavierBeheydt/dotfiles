@@ -1,0 +1,12 @@
+{{- /* Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com> */ -}}
+{{- $name := promptStringOnce . "name" "Full name" -}}
+{{- $email := promptStringOnce . "email" "Email address" -}}
+sourceDir = {{ .chezmoi.workingTree | quote }}
+
+[data]
+name = {{ $name | quote }}
+email = {{ $email | quote }}
+
+[bitwarden]
+# Run "bw unlock" only when a template needs a secret and BW_SESSION is unset
+unlock = "auto"
