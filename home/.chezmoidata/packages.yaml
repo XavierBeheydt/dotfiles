@@ -37,3 +37,5 @@ packages:
       - ollama-cuda
   gh_extensions:
     - dlvhdr/gh-dash
+  aur:
+    - wivrn-dashboard

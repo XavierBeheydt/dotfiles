@@ -1,0 +1,25 @@
+{{- if lookPath "omarchy" -}}
+#!/bin/bash
+# Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com>
+# userpref.blend is binary and Blender rewrites it: only the changed settings
+# are applied. Close Blender first, it can overwrite them when it quits.
+set -euo pipefail
+
+blender --background --python-exit-code 1 --python /dev/stdin <<'EOF'
+import bpy
+
+preferences = bpy.context.preferences
+bpy.ops.preferences.addon_enable(module="viewport_vr_preview")
+preferences.system.use_hardware_video_decoding = True
+{{- if lookPath "nvidia-smi" }}
+
+cycles = preferences.addons["cycles"].preferences
+cycles.compute_device_type = "OPTIX"
+cycles.refresh_devices()
+for device in cycles.devices:
+    device.use = device.type != "CPU"
+{{- end }}
+
+bpy.ops.wm.save_userpref()
+EOF
+{{- end }}
