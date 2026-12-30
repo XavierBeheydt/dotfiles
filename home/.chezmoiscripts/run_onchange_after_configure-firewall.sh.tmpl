@@ -8,7 +8,8 @@ set -euo pipefail
 device=$(ip -4 route show default | awk '{ print $5; exit }')
 lan=$(ip -4 route show dev "$device" proto kernel | awk '{ print $1; exit }')
 
-sudo ufw allow from "$lan" to any port 9757 comment 'WiVRn'
+sudo ufw allow from "$lan" to any port 10400,10401,27031,27036 proto udp comment 'Steam Link'
+sudo ufw allow from "$lan" to any port 27036,27037 proto tcp comment 'Steam Link'
 sudo ufw allow 53317/tcp comment 'LocalSend'
 sudo ufw allow 53317/udp comment 'LocalSend'
 {{- end }}

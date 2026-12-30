@@ -38,4 +38,4 @@ packages:
   gh_extensions:
     - dlvhdr/gh-dash
   aur:
-    - wivrn-dashboard
+    - wayvr
