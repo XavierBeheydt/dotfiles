@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Name=LazyVim Documentation
+Comment=LazyVim Documentation
+Exec=omarchy-launch-webapp "https://www.lazyvim.org/"
+Terminal=false
+Type=Application
+Icon=lazyvim-documentation
+StartupNotify=true
+StartupWMClass=chrome-www.lazyvim.org__-Default

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Name=LazyVim for Ambitions Developers
+Comment=LazyVim for Ambitions Developers
+Exec=omarchy-launch-webapp "https://lazyvim-ambitious-devs.phillips.codes/"
+Terminal=false
+Type=Application
+Icon=lazyvim-for-ambitions-developers
+StartupNotify=true
+StartupWMClass=chrome-lazyvim-ambitious-devs.phillips.codes__-Default
