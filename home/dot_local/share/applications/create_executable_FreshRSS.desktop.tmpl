@@ -1,0 +1,15 @@
+{{- if and (lookPath "omarchy") (lookPath "bw") -}}
+{{- /* create_: the vault is read only once */ -}}
+{{- $host := (urlParse (index (bitwarden "item" "6b5704e6-e091-4c7e-a9fd-b53100df6943").login.uris 0).uri).host -}}
+# Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com>
+[Desktop Entry]
+Version=1.0
+Name=FreshRSS
+Comment=FreshRSS
+Exec=omarchy-launch-webapp "https://{{ $host }}/"
+Terminal=false
+Type=Application
+Icon=freshrss
+StartupNotify=true
+StartupWMClass=chrome-{{ $host }}__-Default
+{{ end -}}

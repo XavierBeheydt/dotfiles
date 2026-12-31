@@ -64,8 +64,9 @@ bw login    # once per machine
 ```
 
 chezmoi unlocks the vault by itself when it needs it: at `chezmoi init`, for the
-identity, and when it creates `~/.config/task/taskrc`, for the sync of Taskwarrior.
-To read that one again, delete the file, then run `chezmoi apply`.
+identity, and when it creates `~/.config/task/taskrc`, for the sync of Taskwarrior,
+or `~/.local/share/applications/FreshRSS.desktop`, for the address of the server.
+To read one again, delete the file, then run `chezmoi apply`.
 
 ## Obsidian
 
