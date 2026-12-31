@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Name=Keychron Connect
+Comment=Keychron Connect
+Exec=omarchy-launch-webapp "https://launcher.keychron.com/"
+Terminal=false
+Type=Application
+Icon=keychron-connect
+StartupNotify=true
+StartupWMClass=chrome-launcher.keychron.com__-Default

@@ -1,0 +1,15 @@
+{{- if and (lookPath "omarchy") (lookPath "bw") -}}
+{{- /* create_: the vault is read only once */ -}}
+{{- $host := (urlParse (index (bitwarden "item" "583b5ff4-f306-4338-8208-b53100ed4aae").login.uris 0).uri).host -}}
+# Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com>
+[Desktop Entry]
+Version=1.0
+Name=Karakeep
+Comment=Karakeep
+Exec=omarchy-launch-webapp "https://{{ $host }}/"
+Terminal=false
+Type=Application
+Icon=karakeep
+StartupNotify=true
+StartupWMClass=chrome-{{ $host }}__-Default
+{{ end -}}
