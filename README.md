@@ -67,6 +67,21 @@ chezmoi unlocks the vault by itself when it needs it: at `chezmoi init`, for the
 identity, and when it creates `~/.config/task/taskrc`, for the sync of Taskwarrior.
 To read that one again, delete the file, then run `chezmoi apply`.
 
+## Obsidian
+
+Notes are synced by the
+[Self-hosted LiveSync](https://github.com/vrtmrz/obsidian-livesync) plugin, not
+by chezmoi: the plugin rewrites its settings and keeps its credentials there.
+Once per machine, with the VPN on:
+
+1. In Obsidian, create an empty vault in `~/Documents/Obsidian`.
+2. Install and enable the community plugin `Self-hosted LiveSync`.
+3. Configure it with the `Obsidian Live Sync` item of Bitwarden.
+4. Run `omarchy-theme-set-obsidian`, then choose the `Omarchy` theme in the
+   appearance settings.
+
+Never run LiveSync beside another sync of the same vault: it corrupts files.
+
 ## History
 
 The previous Arch + Hyprland setup is in the `archive/pre-chezmoi` branch.
