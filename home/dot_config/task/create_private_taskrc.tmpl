@@ -1,0 +1,9 @@
+{{- if lookPath "bw" -}}
+{{- /* create_: the vault is read once, and what Taskwarrior writes here is kept */ -}}
+{{- $login := (bitwarden "item" "140a239e-e9e5-4be8-a0de-b53100c850d3").login -}}
+# Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com>
+
+sync.server.url={{ (index $login.uris 0).uri }}
+sync.server.client_id={{ $login.username }}
+sync.encryption_secret={{ $login.password }}
+{{ end -}}
