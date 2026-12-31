@@ -26,6 +26,7 @@ packages:
     - steam
     - stress-ng
     - systemctl-tui
+    - tailscale
     - task
     - xfsprogs
   # Hardware-specific packages, by hostname
