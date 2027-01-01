@@ -40,4 +40,6 @@ packages:
   gh_extensions:
     - dlvhdr/gh-dash
   aur:
+    - blueferry-backend
+    - blueferry-quickshell
     - wayvr
