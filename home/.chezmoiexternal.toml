@@ -1,6 +1,10 @@
 # Copyright (c) 2026 Xavier Beheydt <xavier.beheydt@gmail.com>
 # Third-party Omarchy plugins and themes: cloned once, then updated by Omarchy
 # or by "chezmoi apply --refresh-externals".
+[".config/omarchy/plugins/io.github.erikwb.blueferry"]
+type = "git-repo"
+url = "https://github.com/erikwb/omarchy-blueferry.git"
+
 [".config/omarchy/plugins/io.github.gabepsilva.user-services"]
 type = "git-repo"
 url = "https://github.com/gabepsilva/omarchy-user-services.git"
